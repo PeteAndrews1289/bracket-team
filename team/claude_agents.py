@@ -2,7 +2,7 @@
 import asyncio
 import os
 import tomllib
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from claude_agent_sdk import (ClaudeAgentOptions, ClaudeSDKError, HookMatcher, ResultMessage,
                               query)
@@ -23,15 +23,20 @@ def refusal(workspace, writable, tool, tool_input, hidden=()):
     workspace = Path(workspace).resolve()
     raw = tool_input.get("path" if tool in ("Glob", "Grep") else "file_path") or "."
     try:
+        # Elsewhere than on Windows, "C:/x" would count as a file inside the workspace.
+        if PureWindowsPath(raw).drive and not Path(raw).is_absolute():
+            return "You can only use files inside your workspace."
         target = (workspace / raw).resolve()
     except (OSError, ValueError, TypeError):
         return "That path is not valid."
     if not target.is_relative_to(workspace):
         return "You can only use files inside your workspace."
-    for folder in (workspace / name for name in hidden):
+    # On a Mac, BRACKET_POOL/ and bracket_pool/ can be the same folder.
+    seen = Path(str(target).casefold())
+    for folder in (Path(str(workspace / name).casefold()) for name in hidden):
         # A search from above a hidden folder would reveal what's in it.
-        if target.is_relative_to(folder) or (tool in ("Glob", "Grep")
-                                             and folder.is_relative_to(target)):
+        if seen.is_relative_to(folder) or (tool in ("Glob", "Grep")
+                                           and folder.is_relative_to(seen)):
             return (f"You can't see {', '.join(f'{name}/' for name in hidden)}. Set `path` to "
                     "another folder when you search.")
     for key in {"Glob": ("pattern",), "Grep": ("glob",)}.get(tool, ()):

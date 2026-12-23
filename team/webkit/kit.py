@@ -5,6 +5,7 @@
 """
 import inspect
 import json
+import os
 import socket
 import sys
 import threading
@@ -106,6 +107,8 @@ class RealSite:
         app = create_app(sample["bracket"], clock, lambda: dict(self.results), str(WEB),
                          **({"data_dir": data_dir} if saves else {}))
         sock = socket.socket()
+        if os.name != "nt":  # Linux and macOS hold a port for a while after a restart.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind(("127.0.0.1", port))
         self.url = f"http://127.0.0.1:{sock.getsockname()[1]}"
         self.server = uvicorn.Server(uvicorn.Config(app, log_level="warning",

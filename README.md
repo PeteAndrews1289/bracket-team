@@ -1,5 +1,7 @@
 # Bracket Team
 
+[![Tests](https://github.com/PeteAndrews1289/bracket-team/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/PeteAndrews1289/bracket-team/actions/workflows/tests.yml)
+
 A small software team of AI agents that builds a college basketball bracket pool. A
 product manager (PM) turns a request into a ticket. Then an architect, a backend
 developer, a frontend developer, a code reviewer, a security reviewer and a QA tester
@@ -11,6 +13,10 @@ in an eight-team bracket and see a leaderboard, and their picks survive a restar
 The orchestrator, `BP-1` to `BP-5` and all feedback and held-out tests were written with
 Claude Code, outside the team. The team wrote everything in `app/`, and its PM wrote
 `BP-6`.
+
+![The finished bracket page, with one member's picks and a leaderboard](docs/images/bracket-page.png)
+
+*The page the team built, with made-up teams and members.*
 
 ## Results
 
