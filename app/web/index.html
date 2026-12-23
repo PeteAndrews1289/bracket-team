@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bracket pool</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Bracket pool</h1>
+
+    <form id="join" class="card" novalidate hidden>
+      <label for="name">Your name</label>
+      <div class="row">
+        <input id="name" type="text" autocomplete="nickname">
+        <button id="join-button" type="submit">Join</button>
+      </div>
+    </form>
+
+    <section id="member" class="card" hidden>
+      <p id="playing"></p>
+      <form id="picks" autocomplete="off">
+        <div id="rounds"></div>
+        <button id="save" type="submit">Save picks</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <table>
+        <caption>Leaderboard</caption>
+        <thead>
+          <tr><th scope="col">Rank</th><th scope="col">Name</th><th scope="col">Points</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <button id="refresh" type="button">Refresh leaderboard</button>
+    </section>
+  </main>
+
+  <div id="messages">
+    <div id="status" role="status"></div>
+    <div id="alert" role="alert"></div>
+  </div>
+</body>
+</html>

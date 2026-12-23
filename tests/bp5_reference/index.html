@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bracket pool</title>
+<link rel="icon" href="data:,">
+<h1>Bracket pool</h1>
+<p role="alert" id="error"></p>
+<form id="join" hidden>
+  <label for="name">Your name</label> <input id="name"> <button>Join</button>
+</form>
+<section id="play" hidden>
+  <p id="who"></p>
+  <div id="games"></div>
+  <button id="save">Save picks</button>
+  <p role="status" id="message"></p>
+</section>
+<table aria-label="Leaderboard">
+  <thead><tr><th>Rank</th><th>Name</th><th>Points</th></tr></thead>
+  <tbody id="board"></tbody>
+</table>
+<button id="refresh">Refresh leaderboard</button>
+<script>
+const $ = (id) => document.getElementById(id);
+let games = [], picks = {};
+
+async function call(method, path, body) {
+  $("error").textContent = $("message").textContent = "";
+  try {
+    const options = { method };
+    if (body) {
+      options.headers = { "Content-Type": "application/json" };
+      options.body = JSON.stringify(body);
+    }
+    const reply = await fetch(path, options);
+    const data = await reply.json();
+    if (reply.ok) return data;
+    $("error").textContent = data.error;
+  } catch {
+    $("error").textContent = "Something went wrong. Please try again.";
+  }
+  return null;
+}
+
+const teamsIn = (game) =>
+  game.slots.map((s) => s.team ?? picks[s.winner_of]).filter(Boolean);
+
+function draw() {
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const game of games) {
+      if (picks[game.id] && !teamsIn(game).includes(picks[game.id])) {
+        delete picks[game.id];
+        changed = true;
+      }
+    }
+  }
+  $("games").replaceChildren(...games.map((game) => {
+    const label = document.createElement("label");
+    const select = document.createElement("select");
+    select.append(new Option("Choose a winner", ""));
+    for (const team of teamsIn(game)) select.append(new Option(team, team));
+    select.value = picks[game.id] ?? "";
+    select.setAttribute("aria-label", game.id);
+    select.onchange = () => {
+      if (select.value) picks[game.id] = select.value;
+      else delete picks[game.id];
+      draw();
+    };
+    label.append(game.id, " ", select);
+    return label;
+  }));
+}
+
+async function load() {
+  const state = await call("GET", "/api/state");
+  if (!state) return;
+  games = state.games;
+  picks = state.picks;
+  $("join").hidden = Boolean(state.name);
+  $("play").hidden = !state.name;
+  $("who").textContent = `Playing as ${state.name}`;
+  draw();
+}
+
+async function board() {
+  const rows = await call("GET", "/api/leaderboard");
+  if (!rows) return;
+  $("board").replaceChildren(...rows.map((row) => {
+    const line = document.createElement("tr");
+    for (const value of [row.rank, row.name, row.points]) line.insertCell().textContent = value;
+    return line;
+  }));
+}
+
+$("join").onsubmit = async (event) => {
+  event.preventDefault();
+  if (await call("POST", "/api/join", { name: $("name").value })) await load();
+};
+$("save").onclick = async () => {
+  const saved = await call("PUT", "/api/picks", { picks });
+  if (!saved) return;
+  await board();
+  $("message").textContent = saved.missing.length
+    ? `Missing: ${saved.missing.join(", ")}` : "Bracket complete";
+};
+$("refresh").onclick = board;
+load().then(board);
+</script>
+</html>

@@ -1,0 +1,14 @@
+{
+  "now": "2027-03-17T12:00:00Z",
+  "bracket": {
+    "games": [
+      {"id": "Q1", "round": 1, "starts_at": "2027-03-18T16:00:00Z", "slots": [{"team": "Ash"}, {"team": "Birch"}]},
+      {"id": "Q2", "round": 1, "starts_at": "2027-03-18T18:30:00Z", "slots": [{"team": "Cedar"}, {"team": "Dogwood"}]},
+      {"id": "Q3", "round": 1, "starts_at": "2027-03-18T21:00:00Z", "slots": [{"team": "Elm"}, {"team": "Fir"}]},
+      {"id": "Q4", "round": 1, "starts_at": "2027-03-18T23:30:00Z", "slots": [{"team": "Gum"}, {"team": "Hazel"}]},
+      {"id": "S1", "round": 2, "starts_at": null, "slots": [{"winner_of": "Q1"}, {"winner_of": "Q2"}]},
+      {"id": "S2", "round": 2, "starts_at": null, "slots": [{"winner_of": "Q3"}, {"winner_of": "Q4"}]},
+      {"id": "F", "round": 3, "starts_at": null, "slots": [{"winner_of": "S1"}, {"winner_of": "S2"}]}
+    ]
+  }
+}

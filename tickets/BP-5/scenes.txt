@@ -1,0 +1,4 @@
+start
+join
+save one pick
+save every pick

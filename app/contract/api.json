@@ -1,0 +1,199 @@
+{
+  "notes": [
+    "Sessions: a successful POST /api/join sets a cookie named 'session' holding a new random token (at least 128 bits from a secure source). It is HttpOnly, SameSite=Strict, Path=/, Max-Age=5184000 (60 days from joining, so members are still signed in after closing the browser), and is not Secure because the pool runs over plain HTTP. Only joining sets the cookie; later requests don't renew it. The browser sends it by itself; the page never reads it. The token never appears in a body.",
+    "The server works out who is acting only from that cookie. A missing or unknown token means a visitor who hasn't joined, for example after a restart of a server that has no data_dir. With a data_dir, members, sessions and picks survive a restart. No request says whose picks it is about.",
+    "Errors: every 4xx and 500 response listed here has the body {\"message\": text}, including those for malformed bodies, so FastAPI's default 'detail' body must not be used. The page shows message as it is, as plain text, in its role=\"alert\" element. Messages never repeat what was sent. A request that gets one of them changes nothing.",
+    "Request bodies are JSON objects sent with Content-Type: application/json. They have exactly the keys in the example. A missing body, invalid JSON, another content type, a missing or extra key, or a value of the wrong type is malformed and gets 422.",
+    "When several errors apply, the first in this order is returned: session (401, or 409 for having already joined), deadline (403), malformed body (422), then the content of the body. So a late request gets the late message whatever it contains.",
+    "All GET endpoints work for everyone and always return 200. API responses have the header Cache-Control: no-store.",
+    "Names and team names are plain text and may contain HTML characters. The API returns them unescaped, so the page must insert them as text, never as HTML."
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/bracket",
+      "purpose": "The bracket, exactly as given to create_app. It doesn't change while the server runs. 'Bracket order' is the order of the games array; a game may be listed before the games that feed it. Each slot is either {\"team\": team name} or {\"winner_of\": id of an earlier game}. The options for a game are the teams in its team slots, plus the member's current pick for each game named in its winner_of slots, if there is one. round is a whole number. starts_at may be null or absent.",
+      "request": null,
+      "responses": [
+        {
+          "status": 200,
+          "when": "Always.",
+          "body": {
+            "games": [
+              {"id": "Q1", "round": 1, "starts_at": "2027-03-18T16:00:00Z", "slots": [{"team": "Ash"}, {"team": "Birch"}]},
+              {"id": "Q2", "round": 1, "starts_at": "2027-03-18T18:30:00Z", "slots": [{"team": "Cedar"}, {"team": "Dogwood"}]},
+              {"id": "F", "round": 2, "starts_at": null, "slots": [{"winner_of": "Q1"}, {"winner_of": "Q2"}]}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "purpose": "Who this browser is playing as, and their own saved picks. Read it when the page loads. picks maps game id to team name and leaves out games without a pick.",
+      "request": null,
+      "responses": [
+        {
+          "status": 200,
+          "when": "The browser has joined. picks is {} if nothing has been saved.",
+          "body": {"name": "Ana", "picks": {"Q1": "Ash"}}
+        },
+        {
+          "status": 200,
+          "when": "The browser hasn't joined. name is null.",
+          "body": {"name": null, "picks": {}}
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/join",
+      "purpose": "Join the pool under a name and start this browser's session. The page sends the name as typed and leaves the checks to the server. The server removes whitespace at both ends, then counts the length in Unicode characters (Python len) and compares names ignoring case (Python casefold).",
+      "request": {"name": "Ana"},
+      "responses": [
+        {
+          "status": 200,
+          "when": "Joined. The session cookie is set. name is the trimmed name. The new member has no saved picks.",
+          "body": {"name": "Ana"}
+        },
+        {
+          "status": 409,
+          "when": "This browser's session has already joined, for example in another tab. The existing session is unchanged; GET /api/me says who it is.",
+          "body": {"message": "You have already joined."}
+        },
+        {
+          "status": 403,
+          "when": "The deadline has passed. The message is LATE_MESSAGE.",
+          "body": {"message": "Picks needed to be in before the earliest game started."}
+        },
+        {
+          "status": 422,
+          "when": "The body is malformed, or name isn't a string or contains an unpaired surrogate (which can't be sent back as UTF-8).",
+          "body": {"message": "Send your name as {\"name\": text}."}
+        },
+        {
+          "status": 422,
+          "when": "The trimmed name is empty or longer than 30 characters.",
+          "body": {"message": "Names need 1 to 30 characters."}
+        },
+        {
+          "status": 409,
+          "when": "Another member has the name, ignoring case.",
+          "body": {"message": "That name is taken."}
+        },
+        {
+          "status": 500,
+          "when": "The new member couldn't be stored. No cookie is set and the name stays free.",
+          "body": {"message": "Couldn't save. Try again."}
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/picks",
+      "purpose": "Replace all of this member's saved picks. Send every current pick, and leave out games without one: null and \"\" are not accepted as picks. An incomplete set, even {}, is fine.",
+      "request": {"picks": {"Q1": "Ash"}},
+      "responses": [
+        {
+          "status": 200,
+          "when": "Saved. missing lists the ids of the games without a pick, in bracket order; it is [] when the bracket is complete. The page then reads GET /api/leaderboard again, as this save may have changed it.",
+          "body": {"missing": ["Q2", "Q3", "Q4", "S1", "S2", "F"]}
+        },
+        {
+          "status": 401,
+          "when": "The browser hasn't joined.",
+          "body": {"message": "Join the pool first."}
+        },
+        {
+          "status": 403,
+          "when": "The deadline has passed. The message is LATE_MESSAGE. Saved picks are unchanged.",
+          "body": {"message": "Picks needed to be in before the earliest game started."}
+        },
+        {
+          "status": 422,
+          "when": "The body is malformed, or picks isn't an object whose values are all non-empty strings. The message is BAD_REQUEST_MESSAGE from submissions.py.",
+          "body": {"message": "Send picks as {\"picks\": {game id: team name}}."}
+        },
+        {
+          "status": 422,
+          "when": "A game id isn't in the bracket, or a team isn't one of that game's options, as defined in GET /api/bracket, given the other picks in this request. So S1 can't be picked as Ash unless Q1 is also picked as Ash. Nothing is saved.",
+          "body": {"message": "Those picks don't fit the bracket."}
+        },
+        {
+          "status": 500,
+          "when": "The picks couldn't be stored. The previous picks are kept.",
+          "body": {"message": "Couldn't save. Try again."}
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/leaderboard",
+      "purpose": "The members whose saved bracket is complete and valid, before or after the deadline, scored against the results at the time of the request. Rows are in the order to show them. Tied members share a rank, and the next rank skips, as in 1, 1, 3. name is Scoreboard's user_id.",
+      "request": null,
+      "responses": [
+        {
+          "status": 200,
+          "when": "Always. rows is [] if nobody has a complete bracket.",
+          "body": {"rows": [{"rank": 1, "name": "Ana", "points": 0}]}
+        }
+      ]
+    }
+  ],
+  "story": [
+    {
+      "scene": "start",
+      "reads": {
+        "/api/bracket": {
+          "status": 200,
+          "body": {
+            "games": [
+              {"id": "Q1", "round": 1, "starts_at": "2027-03-18T16:00:00Z", "slots": [{"team": "Ash"}, {"team": "Birch"}]},
+              {"id": "Q2", "round": 1, "starts_at": "2027-03-18T18:30:00Z", "slots": [{"team": "Cedar"}, {"team": "Dogwood"}]},
+              {"id": "Q3", "round": 1, "starts_at": "2027-03-18T21:00:00Z", "slots": [{"team": "Elm"}, {"team": "Fir"}]},
+              {"id": "Q4", "round": 1, "starts_at": "2027-03-18T23:30:00Z", "slots": [{"team": "Gum"}, {"team": "Hazel"}]},
+              {"id": "S1", "round": 2, "starts_at": null, "slots": [{"winner_of": "Q1"}, {"winner_of": "Q2"}]},
+              {"id": "S2", "round": 2, "starts_at": null, "slots": [{"winner_of": "Q3"}, {"winner_of": "Q4"}]},
+              {"id": "F", "round": 3, "starts_at": null, "slots": [{"winner_of": "S1"}, {"winner_of": "S2"}]}
+            ]
+          }
+        },
+        "/api/me": {"status": 200, "body": {"name": null, "picks": {}}},
+        "/api/leaderboard": {"status": 200, "body": {"rows": []}}
+      }
+    },
+    {
+      "scene": "join",
+      "request": {"method": "POST", "path": "/api/join", "body": {"name": "Ana"}},
+      "response": {"status": 200, "body": {"name": "Ana"}},
+      "reads": {
+        "/api/me": {"status": 200, "body": {"name": "Ana", "picks": {}}}
+      }
+    },
+    {
+      "scene": "save one pick",
+      "request": {"method": "PUT", "path": "/api/picks", "body": {"picks": {"Q1": "Ash"}}},
+      "response": {"status": 200, "body": {"missing": ["Q2", "Q3", "Q4", "S1", "S2", "F"]}},
+      "reads": {
+        "/api/me": {"status": 200, "body": {"name": "Ana", "picks": {"Q1": "Ash"}}}
+      }
+    },
+    {
+      "scene": "save every pick",
+      "request": {
+        "method": "PUT",
+        "path": "/api/picks",
+        "body": {"picks": {"Q1": "Ash", "Q2": "Cedar", "Q3": "Elm", "Q4": "Gum", "S1": "Ash", "S2": "Elm", "F": "Ash"}}
+      },
+      "response": {"status": 200, "body": {"missing": []}},
+      "reads": {
+        "/api/me": {
+          "status": 200,
+          "body": {"name": "Ana", "picks": {"Q1": "Ash", "Q2": "Cedar", "Q3": "Elm", "Q4": "Gum", "S1": "Ash", "S2": "Elm", "F": "Ash"}}
+        },
+        "/api/leaderboard": {"status": 200, "body": {"rows": [{"rank": 1, "name": "Ana", "points": 0}]}}
+      }
+    }
+  ]
+}

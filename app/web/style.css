@@ -1,0 +1,167 @@
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  padding: 1rem 1rem 8rem; /* room for the messages at the bottom */
+  font-family: system-ui, sans-serif;
+  background: #f4f5f7;
+  color: #1c2430;
+}
+
+main {
+  max-width: 70rem;
+  margin: 0 auto;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #d8dce3;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+input,
+select,
+button {
+  font: inherit; /* at least 16px, so phones don't zoom on focus */
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #8a93a3;
+  border-radius: 0.35rem;
+  background: #fff;
+  color: inherit;
+}
+
+button {
+  background: #1f4fa3;
+  border-color: #1f4fa3;
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.row input {
+  flex: 1;
+  min-width: 10rem;
+}
+
+#playing {
+  margin-top: 0;
+  font-weight: 600;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#rounds {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.round {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 0.75rem;
+}
+
+.round h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.game label {
+  display: block;
+  font-size: 0.85rem;
+  margin-bottom: 0.2rem;
+  overflow-wrap: anywhere;
+}
+
+.game select {
+  width: 100%;
+}
+
+@media (min-width: 40rem) {
+  #rounds {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 0.25rem;
+  }
+
+  .round {
+    flex: 1 0 10rem;
+  }
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+}
+
+caption {
+  text-align: left;
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid #d8dce3;
+}
+
+td:nth-child(2) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#messages {
+  position: fixed;
+  left: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+#status:not(:empty),
+#alert:not(:empty) {
+  padding: 0.75rem 1rem;
+  margin-top: 0.5rem;
+  border: 1px solid;
+  border-radius: 0.35rem;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+
+#status {
+  background: #e6f4ea;
+  color: #17592d;
+}
+
+#alert {
+  background: #fdeaea;
+  color: #8c1d1d;
+}
